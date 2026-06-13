@@ -7,4 +7,4 @@ event_inherited();
 enemy_ai_melee();
 
 // Update animations
-enemy_state();
+enemy_state(self);

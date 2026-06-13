@@ -14,6 +14,17 @@ max_fall   = 12;
 hsp = 0;
 vsp = 0;
 
+hp = 10;
+max_hp = 10;
+damage = 2;
+
+// =========================
+// KNOCKBACK & HURT
+// =========================
+knockback_speed = 0;
+knockback_fric = 0.5;
+hurt_timer = 0;
+
 
 // =========================
 // JUMP SYSTEM
@@ -47,6 +58,7 @@ image_yscale = size_i;
 // =========================
 is_attacking = false;
 attack_timer = 0;
+attack_range = 30
 
 // =========================
 // COLLISIONS

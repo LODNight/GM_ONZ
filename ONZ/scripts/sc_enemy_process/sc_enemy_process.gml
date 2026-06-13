@@ -66,9 +66,26 @@ function enemy_ai_melee() {
                         state = ENEMY_STATE.IDLE;
                     } else {
                         // Move towards player
-                        var dir = sign(obj_player.x - x);
-                        if (dir != 0) facing = dir;
-                        hsp = facing * move_speed;
+						var _x_diff = obj_player.x - x;
+						
+						if (abs(_x_diff) <= move_speed) {
+						    // Nếu đã ở ngay trên/dưới player (trục x rất gần) thì không di chuyển ngang nữa để tránh giật trái phải
+						    hsp = 0;
+						} else {
+						    var dir = sign(_x_diff);
+						    facing = dir;
+						    
+						    var _next_x = x + (facing * move_speed);
+						    var _bbox_side = (facing == 1) ? bbox_right : bbox_left;
+						    var _has_ground = tilemap_get_at_pixel(tilemap, _bbox_side + (facing * move_speed), bbox_bottom + 1) != 0;
+						    
+						    if (_has_ground && !place_meeting(_next_x, y, tilemap)) {
+						        hsp = facing * move_speed; 
+						    } else {
+						        hsp = 0; 
+						        state = ENEMY_STATE.IDLE; 
+						    }
+						}
                     }
                 } else {
                     state = ENEMY_STATE.IDLE;
@@ -84,7 +101,24 @@ function enemy_ai_melee() {
                     if (instance_exists(obj_player)) {
                         var dist = point_distance(x, y, obj_player.x, obj_player.y);
                         if (dist <= attack_range) {
-                            // obj_player.hp -= damage; // Apply damage to player
+                            if (obj_player.state != PLAYER_STATE.DEATH) {
+                                obj_player.hp -= damage; // Apply damage to player
+                                
+                                var _dmg_text = instance_create_layer(obj_player.x, obj_player.y, "Instances", obj_damage_text);
+                                _dmg_text.damage = damage;
+                                
+                                var _dir = sign(obj_player.x - x);
+                                if (_dir == 0) _dir = 1;
+                                
+                                obj_player.knockback_speed = _dir * 4;
+                                obj_player.hurt_timer = 20;
+                                obj_player.state = PLAYER_STATE.HURT;
+                                obj_player.image_index = 0;
+                                
+                                if (obj_player.hp <= 0) {
+                                    obj_player.state = PLAYER_STATE.DEATH;
+                                }
+                            }
                         }
                     }
                     
@@ -102,6 +136,14 @@ function enemy_ai_melee() {
                 }
                 break;
         }
+    } else {
+        // Ngừng di chuyển khi chết
+        hsp = 0;
+        
+        // Đợi animation chết chạy xong thì destroy
+        if (image_index >= image_number - 1) {
+            instance_destroy();
+        }
     }
 
     // Update facing direction
@@ -110,13 +152,13 @@ function enemy_ai_melee() {
     }
 }
 
+/// Xử lý va chạm giữa nhân vật với các vật thể
 function enemy_move_xy_collision(){
 // =====================================================
 	// HORIZONTAL COLLISION
 	// =====================================================
 	if (place_meeting(x + hsp, y, tilemap)) {
 	    var _sign = sign(hsp);
-
 
 	    while (!place_meeting(x + _sign, y, tilemap)) {
 	        x += _sign;

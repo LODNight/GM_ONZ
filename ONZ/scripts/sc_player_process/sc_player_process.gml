@@ -111,6 +111,30 @@ function sc_attack(){
 
 	    // Wait until the attack animation finishes
 	    if (image_index >= image_number - 1) {
+	        
+            with (obj_enemy) {
+                var dist = point_distance(x, y, other.x, other.y);
+                var _dir_to_enemy = sign(x - other.x);
+                if (_dir_to_enemy == 0) _dir_to_enemy = 1;
+                
+                // Assuming attack range is 60 and we only hit enemies in the direction we face
+                if (dist <= attack_range && (_dir_to_enemy == sign(other.image_xscale) || other.image_xscale == 0) && state != ENEMY_STATE.DEATH) {
+                    hp -= other.damage;
+                    
+                    var _dmg_text = instance_create_layer(x, y, "Instances", obj_damage_text);
+                    _dmg_text.damage = other.damage;
+                    
+                    knockback_speed = _dir_to_enemy * 4;
+                    hurt_timer = 20;
+                    state = ENEMY_STATE.HURT;
+                    image_index = 0;
+                    
+                    if (hp <= 0) {
+                        state = ENEMY_STATE.DEATH;
+                    }
+                }
+            }
+            
 	        is_attacking = false;
 	    }
 	}
